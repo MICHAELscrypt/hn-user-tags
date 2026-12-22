@@ -1,0 +1,422 @@
+/* Inline tags, OP label, and the "+" button next to HN usernames. */
+.hnut-meta {
+  display: inline;
+  white-space: nowrap;
+  font-family: Verdana, Geneva, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.hnut-tag,
+.hnut-op {
+  display: inline-block;
+  max-width: 220px;
+  margin-left: 3px;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 1px solid #d5cfbf;
+  border-radius: 3px;
+  background: #ebe7da;
+  color: #3d3a33;
+  font-family: Verdana, Geneva, sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 12px;
+  letter-spacing: normal;
+  text-transform: none;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.hnut-op {
+  border-color: #ff6600;
+  background: #ff6600;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.hnut-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  margin: 0 0 0 3px;
+  padding: 0;
+  border: 1px solid #c8c2b2;
+  border-radius: 3px;
+  background: transparent;
+  color: #77705f;
+  font: 700 12px/1 Arial, Helvetica, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  vertical-align: middle;
+  cursor: pointer;
+  opacity: 0.72;
+  appearance: none;
+}
+
+.hnut-add:hover {
+  border-color: #ff6600;
+  background: #fff;
+  color: #ff6600;
+  opacity: 1;
+}
+
+.hnut-add:focus-visible {
+  outline: 2px solid #ff6600;
+  outline-offset: 1px;
+  opacity: 1;
+}
+
+/* Keep the button and tags legible on HN's orange top navigation bar. */
+.pagetop .hnut-tag {
+  border-color: rgba(0, 0, 0, 0.12);
+  background: rgba(255, 255, 255, 0.92);
+  color: #4a301c;
+}
+
+.pagetop .hnut-add {
+  border-color: rgba(255, 255, 255, 0.7);
+  color: #fff;
+  opacity: 0.9;
+}
+
+.pagetop .hnut-add:hover {
+  border-color: #fff;
+  background: #fff;
+  color: #ff6600;
+}
+
+/* --------------------------------------------------------------------------
+   Inline tag editor
+   -------------------------------------------------------------------------- */
+
+.hnut-editor {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 0;
+  border: 1px solid #cfc9b8;
+  border-radius: 8px;
+  background: #fff;
+  color: #2b2a27;
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.18),
+    0 1px 3px rgba(0, 0, 0, 0.08);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+}
+
+.hnut-editor *,
+.hnut-editor *::before,
+.hnut-editor *::after {
+  box-sizing: border-box;
+}
+
+.hnut-editor [hidden] {
+  display: none !important;
+}
+
+.hnut-editor button,
+.hnut-editor input {
+  margin: 0;
+  font-family: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.hnut-editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+}
+
+.hnut-editor-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hnut-editor-title {
+  padding-top: 2px;
+  overflow-wrap: anywhere;
+  color: #6d685c;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.hnut-editor-username {
+  color: #1e1d1a;
+  font-weight: 600;
+}
+
+.hnut-icon-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #8a8577;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hnut-icon-btn:hover:not(:disabled) {
+  background: #f4f2eb;
+  color: #222;
+}
+
+.hnut-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.hnut-editor-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hnut-editor-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #777161;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+
+.hnut-ro-badge {
+  display: inline-block;
+  padding: 0 4px;
+  border: 1px solid #dbd6c8;
+  border-radius: 3px;
+  background: #f7f5ef;
+  color: #7d7768;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 13px;
+  text-transform: uppercase;
+}
+
+.hnut-editor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  min-width: 0;
+}
+
+.hnut-editor-empty {
+  color: #a09a8b;
+  font-size: 12px;
+  font-style: italic;
+  line-height: 20px;
+}
+
+.hnut-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 1px 2px 1px 7px;
+  border: 1px solid #ded8c8;
+  border-radius: 4px;
+  background: #f4f1e8;
+  color: #3d3a33;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.hnut-chip-text {
+  max-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hnut-chip--remote {
+  padding: 1px 7px;
+  border-style: dashed;
+  background: #f8f7f4;
+  color: #57544d;
+  cursor: default;
+}
+
+.hnut-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #8e8776;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hnut-chip-remove:hover {
+  background: #e4dfd1;
+  color: #b3401c;
+}
+
+.hnut-editor-input {
+  display: block;
+  width: 100%;
+  height: 31px;
+  padding: 5px 8px;
+  border: 1px solid #cfc9b8;
+  border-radius: 5px;
+  outline: none;
+  background: #fff;
+  color: #222;
+  font-size: 13px;
+  line-height: 19px;
+  box-shadow: none;
+}
+
+.hnut-editor-input:focus {
+  border-color: #ff6600;
+  box-shadow: 0 0 0 2px rgba(255, 102, 0, 0.16);
+}
+
+.hnut-editor-input::placeholder {
+  color: #a39d8f;
+}
+
+.hnut-editor-input:disabled {
+  background: #f5f3ed;
+  color: #777;
+}
+
+.hnut-editor-hint {
+  margin: 0;
+  color: #928c7d;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.hnut-editor-remote {
+  padding-top: 9px;
+  border-top: 1px solid #efebe1;
+}
+
+.hnut-editor-error {
+  margin: 0;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  border: 1px solid #f0c4b4;
+  border-radius: 4px;
+  background: #fdf1ec;
+  color: #8e2f11;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.hnut-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.hnut-editor-spacer {
+  flex: 1 1 auto;
+}
+
+.hnut-text-btn {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #8a8475;
+  font-size: 12px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.hnut-text-btn:hover:not(:disabled) {
+  color: #b3401c;
+  text-decoration: underline;
+}
+
+.hnut-text-btn:disabled {
+  color: #c4c0b5;
+  cursor: default;
+}
+
+.hnut-btn {
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid #cfc9b8;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 26px;
+  cursor: pointer;
+}
+
+.hnut-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.hnut-btn--secondary {
+  background: #fff;
+  color: #4a473f;
+}
+
+.hnut-btn--secondary:hover:not(:disabled) {
+  border-color: #bdb6a4;
+  background: #f7f5ef;
+}
+
+.hnut-btn--primary {
+  border-color: #ff6600;
+  background: #ff6600;
+  color: #fff;
+}
+
+.hnut-btn--primary:hover:not(:disabled) {
+  border-color: #e65c00;
+  background: #e65c00;
+}
+
+.hnut-btn:focus-visible,
+.hnut-text-btn:focus-visible,
+.hnut-chip-remove:focus-visible,
+.hnut-icon-btn:focus-visible {
+  outline: 2px solid #ff6600;
+  outline-offset: 1px;
+}

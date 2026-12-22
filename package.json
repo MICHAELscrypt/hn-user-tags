@@ -1,0 +1,12 @@
+{
+  "name": "hn-user-tags",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chrome extension for private tags on Hacker News usernames and read-only tag lists.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}

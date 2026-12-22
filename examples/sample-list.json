@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "users": {
+    "pg": ["Y Combinator", "Founder"],
+    "dang": ["Moderator"],
+    "jgoyvaerts": ["Linux on Apple Silicon"]
+  }
+}

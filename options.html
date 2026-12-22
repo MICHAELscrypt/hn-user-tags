@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HN User Tags — Settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-header">
+        <div>
+          <h1>HN User Tags</h1>
+          <p class="lede">
+            Private tags next to Hacker News usernames. Add tags inline on any page, and keep
+            read-only tag lists refreshed automatically from URLs.
+          </p>
+        </div>
+        <a class="hn-link" href="https://news.ycombinator.com/" target="_blank" rel="noopener noreferrer">
+          Open Hacker News <span aria-hidden="true">↗</span>
+        </a>
+      </header>
+
+      <div id="page-error" class="banner banner--error" role="alert" hidden></div>
+
+      <section class="card" aria-labelledby="my-tags-title">
+        <div class="card-head">
+          <div>
+            <h2 id="my-tags-title">My tags</h2>
+            <p class="muted">
+              Tags you add with the <span class="plus-key">+</span> button next to a name on
+              Hacker News. They are saved only in this browser.
+            </p>
+          </div>
+          <button id="export-manual" class="btn btn--secondary" type="button">Export JSON</button>
+        </div>
+        <div id="manual-summary" class="manual-summary"></div>
+      </section>
+
+      <section class="card" aria-labelledby="lists-title">
+        <div class="card-head">
+          <div>
+            <h2 id="lists-title">Tag lists from URLs</h2>
+            <p class="muted">
+              Fetch a JSON list from a URL. Its tags are merged with yours and stay read-only.
+              Lists refresh automatically on the interval you choose. Chrome asks for access to
+              the list's host when you add or refresh it.
+            </p>
+          </div>
+        </div>
+
+        <form id="add-list-form" class="add-form" novalidate>
+          <div class="field field--name">
+            <label for="list-name">Name <span class="optional">optional</span></label>
+            <input
+              id="list-name"
+              name="name"
+              type="text"
+              maxlength="80"
+              autocomplete="off"
+              placeholder="e.g. YC founders"
+            />
+          </div>
+          <div class="field field--url">
+            <label for="list-url">List URL</label>
+            <input
+              id="list-url"
+              name="url"
+              type="url"
+              inputmode="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://example.com/tags.json"
+              required
+            />
+          </div>
+          <div class="field field--interval">
+            <label for="list-interval">Refresh</label>
+            <select id="list-interval" name="interval"></select>
+          </div>
+          <div class="field field--submit">
+            <button id="add-list-btn" class="btn btn--primary" type="submit">Add list</button>
+          </div>
+        </form>
+        <p id="add-list-error" class="form-error" role="alert" hidden></p>
+
+        <div id="lists" class="lists"></div>
+      </section>
+
+      <section class="card" aria-labelledby="format-title">
+        <div class="card-head">
+          <div>
+            <h2 id="format-title">List JSON format</h2>
+            <p class="muted">
+              Host a JSON file like this at the URL. Every export on this page uses the same
+              format, so an exported file can also be hosted directly as a list.
+            </p>
+          </div>
+        </div>
+        <pre class="code"><code>{
+  "version": 1,
+  "users": {
+    "pg": ["Y Combinator", "Founder"],
+    "dang": ["Moderator"]
+  }
+}</code></pre>
+        <ul class="format-notes">
+          <li>Each key in <code>users</code> is an HN username; its value is an array of tags.</li>
+          <li>Up to 30 tags per user and 60 characters per tag. Tags are deduplicated ignoring case.</li>
+          <li>
+            <code>users</code> may also be an array of
+            <code>{ "username": "pg", "tags": ["Y Combinator"] }</code> objects, and a plain
+            <code>{ "pg": ["Y Combinator"] }</code> mapping is accepted too.
+          </li>
+        </ul>
+      </section>
+
+      <footer class="page-footer">
+        Everything is stored locally in this Chrome profile. No account or external service is
+        used.
+      </footer>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="lib/core.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
