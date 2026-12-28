@@ -15,13 +15,18 @@ unpacked extension.
   a compact, minimal style.
 - **Private manual tags.** Your tags are saved in `chrome.storage.local` and
   never leave the browser unless you export them.
+- **Starter tags on first install.** The tags in `lists/default.json` are added
+  as ordinary manual tags the first time the extension is installed, so you can
+  edit or delete them like any tags you added yourself.
 - **Read-only tags from URLs.** Add one or more JSON list URLs in settings. The
   tags they contain appear next to usernames, marked read-only in the editor,
   and are merged with your own tags (your tags come first). A tag that appears
-  in both places is shown once.
+  in both places is shown once. A bundled copy of `lists/meethn.json` is added
+  on first install as the **MeetHN** list, pointing at its GitHub URL, with
+  refresh set to **Never**.
 - **Automatic refresh.** Lists refresh on the interval you choose (24 hours by
-  default: 15 minutes, 1 hour, 6 hours, 12 hours, 24 hours, 3 days, or 7 days).
-  A **Refresh now** button fetches a list immediately.
+  default: 15 minutes, 1 hour, 6 hours, 12 hours, 24 hours, 3 days, 7 days, or
+  **Never**). A **Refresh now** button fetches a list immediately.
 - **Resilient fetching.** Conditional requests (`ETag` / `If-None-Match` and
   `Last-Modified` / `If-Modified-Since`) avoid re-downloading unchanged lists.
   Requests time out after 15 seconds. If a refresh fails, the last good tags
@@ -43,6 +48,12 @@ unpacked extension.
    `manifest.json`).
 4. On first install, the settings page opens automatically. Click the
    extension's toolbar button at any time to reopen it.
+
+The starter manual tags (from `lists/default.json`) and the bundled **MeetHN**
+URL list (from `lists/meethn.json`, set to refresh **Never**) are written once
+on install. They behave like anything else you created: edit or clear the
+manual tags on Hacker News, or refresh, change the interval of, or remove the
+list in settings. Extension updates do not restore them after you remove them.
 
 Open <https://news.ycombinator.com/> and reload any HN page that was already
 open.
@@ -79,7 +90,8 @@ time, a preview of its tags, and any refresh error.
 - **Remove** deletes the list and its tags from the extension after a
   confirmation prompt.
 - Changing the interval select saves the new interval and schedules the next
-  refresh from now, without fetching immediately.
+  refresh from now, without fetching immediately. Choosing **Never** turns off
+  automatic refreshes (no alarm is scheduled); **Refresh now** still works.
 
 **My tags** has an **Export JSON** button that downloads your manual tags as
 `hn-user-tags.json`.
@@ -199,6 +211,13 @@ are serialized through one queue. OP labels are never included.
   are kept, `lastUpdatedAt` advances, and any previous error is cleared.
 - A failed refresh keeps the previous `users` and `lastUpdatedAt`, stores a
   trimmed `lastError`, and schedules the next attempt one interval later.
+- Lists with the **Never** interval have `intervalMinutes: 0` and
+  `nextRefreshAt: null`. They are skipped by alarms, startup checks, and
+  `dueOnly` refreshes; only **Refresh now** fetches them.
+- The one-time install seeding is recorded under the separate storage key
+  `hnutInstallSeeded`. If it is present, install defaults are never applied
+  again, so updating the extension cannot bring back tags or lists the user
+  removed.
 
 ## Development and tests
 
@@ -233,6 +252,8 @@ File overview:
 | `content.js`, `content.css` | Page decoration, OP badge, inline editor and its styles. |
 | `options.html`, `options.css`, `options.js` | Settings page. |
 | `tests/`, `package.json`, `package-lock.json` | Automated tests and dev tooling. |
+| `lists/default.json` | Starter manual tags seeded once on install. |
+| `lists/meethn.json` | Bundled copy of the MeetHN URL list, seeded once on install. |
 | `examples/sample-list.json` | Example canonical list file. |
 
 ## Limitations

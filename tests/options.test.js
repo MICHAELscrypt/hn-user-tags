@@ -83,7 +83,10 @@ function defaultHandler(message, api) {
           intervalMinutes: message.intervalMinutes,
           users: { pg: ["Y Combinator"] },
           createdAt: now,
-          nextRefreshAt: now + message.intervalMinutes * 60000,
+          nextRefreshAt:
+            message.intervalMinutes === H.NEVER_INTERVAL_MINUTES
+              ? null
+              : now + message.intervalMinutes * 60000,
         })
       );
       api.setState(next);
@@ -96,7 +99,10 @@ function defaultHandler(message, api) {
         list.users = { dang: ["Moderator"] };
         list.lastUpdatedAt = Date.now();
         list.lastAttemptAt = Date.now();
-        list.nextRefreshAt = list.lastUpdatedAt + list.intervalMinutes * 60000;
+        list.nextRefreshAt =
+          list.intervalMinutes === H.NEVER_INTERVAL_MINUTES
+            ? null
+            : list.lastUpdatedAt + list.intervalMinutes * 60000;
         list.lastError = null;
       }
       api.setState(next);
@@ -107,7 +113,10 @@ function defaultHandler(message, api) {
       const list = next.lists.find((item) => item.id === message.id);
       if (!list) return { ok: false, error: "That list no longer exists." };
       list.intervalMinutes = message.intervalMinutes;
-      list.nextRefreshAt = Date.now() + message.intervalMinutes * 60000;
+      list.nextRefreshAt =
+        message.intervalMinutes === H.NEVER_INTERVAL_MINUTES
+          ? null
+          : Date.now() + message.intervalMinutes * 60000;
       api.setState(next);
       return { ok: true, state: next };
     }
@@ -668,6 +677,59 @@ test("list actions refresh, save intervals, remove, and recover from errors", as
     await waitFor(() => h.cards().length === 1 && /live/.test(h.el("manual-summary").textContent));
     assert.equal(h.cardFor("lst_live").querySelector(".list-title").textContent, "Live list");
     assert.match(h.el("manual-summary").textContent, /Updated elsewhere/);
+  } finally {
+    await h.close();
+  }
+});
+
+test("Never interval lists show auto-refresh off and can switch to Never", async () => {
+  const state = {
+    version: 1,
+    manual: {},
+    lists: [
+      makeList({
+        id: "lst_meethn",
+        name: "MeetHN",
+        url: "https://raw.githubusercontent.com/MICHAELscrypt/hn-user-tags/refs/heads/main/lists/meethn.json",
+        intervalMinutes: 0,
+        nextRefreshAt: null,
+        users: { _thisdot: ["Bengaluru", "India", "MeetHN"] },
+      }),
+    ],
+  };
+  const h = await createHarness({ state });
+  try {
+    const { el } = h;
+    await waitFor(() => h.cards().length === 1);
+    const optionLabels = Array.from(el("list-interval").options).map((option) => option.textContent);
+    assert.ok(optionLabels.includes("Never"));
+
+    let card = h.cardFor("lst_meethn");
+    assert.equal(card.querySelector("select[data-list-interval]").value, "0");
+    assert.match(card.querySelector(".list-meta").textContent, /Auto-refresh off/);
+    assert.doesNotMatch(card.querySelector(".list-meta").textContent, /Next refresh/);
+    assert.match(card.textContent, /Bengaluru/);
+
+    // Switching an existing list to Never sends interval 0 and clears the next-refresh line.
+    const h2 = await createHarness({
+      state: {
+        version: 1,
+        manual: {},
+        lists: [makeList({ id: "lst_vcs", name: "VCs", intervalMinutes: 1440 })],
+      },
+    });
+    try {
+      await waitFor(() => h2.cards().length === 1);
+      const select = h2.cardFor("lst_vcs").querySelector("select[data-list-interval]");
+      h2.change(select, 0);
+      await waitFor(() => h2.getState().lists[0].intervalMinutes === 0);
+      await waitFor(() => !h2.cardFor("lst_vcs").querySelector("select[data-list-interval]").disabled);
+      assert.equal(h2.getState().lists[0].nextRefreshAt, null);
+      assert.match(h2.cardFor("lst_vcs").querySelector(".list-meta").textContent, /Auto-refresh off/);
+      assert.match(h2.el("toast").textContent, /will not refresh automatically/);
+    } finally {
+      await h2.close();
+    }
   } finally {
     await h.close();
   }

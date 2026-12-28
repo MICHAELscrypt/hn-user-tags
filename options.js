@@ -276,7 +276,11 @@
     } else {
       meta.append(el("span", "meta-item", "Never updated"));
     }
-    meta.append(el("span", "dot", "·"), timeNode("Next refresh ", list.nextRefreshAt, "next"));
+    if (Number.isFinite(list.nextRefreshAt)) {
+      meta.append(el("span", "dot", "·"), timeNode("Next refresh ", list.nextRefreshAt, "next"));
+    } else {
+      meta.append(el("span", "dot", "·"), el("span", "meta-item", "Auto-refresh off"));
+    }
 
     card.append(head, urlLine, meta);
 
@@ -552,8 +556,12 @@
       state = H.sanitizeState(response.state);
       clearBusy(id);
       renderLists();
-      const every = H.intervalLabel(intervalMinutes).replace(/^Every /, "every ");
-      showToast('"' + list.name + '" will refresh ' + every + ".");
+      if (intervalMinutes === H.NEVER_INTERVAL_MINUTES) {
+        showToast('"' + list.name + '" will not refresh automatically.');
+      } else {
+        const every = H.intervalLabel(intervalMinutes).replace(/^Every /, "every ");
+        showToast('"' + list.name + '" will refresh ' + every + ".");
+      }
     } catch (error) {
       clearBusy(id);
       await recoverState(error);

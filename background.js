@@ -7,6 +7,13 @@ importScripts("lib/core.js");
 const H = self.HNUT;
 const storage = chrome.storage.local;
 
+const DEFAULT_TAGS_FILE = "lists/default.json";
+const MEETHN_LIST_FILE = "lists/meethn.json";
+const MEETHN_LIST_ID = "lst_meethn";
+const MEETHN_LIST_NAME = "MeetHN";
+const MEETHN_LIST_URL =
+  "https://raw.githubusercontent.com/MICHAELscrypt/hn-user-tags/refs/heads/main/lists/meethn.json";
+
 let stateQueue = Promise.resolve();
 const refreshPromises = new Map();
 let lastLoggedError = "";
@@ -35,6 +42,66 @@ async function loadState() {
 
 async function persistState(state) {
   await storage.set({ [H.STORAGE_KEY]: state });
+}
+
+async function loadBundledList(file) {
+  const response = await fetch(chrome.runtime.getURL(file));
+  if (!response.ok) {
+    throw new Error("Could not load bundled list " + file + ".");
+  }
+  return H.parseListJson(await response.text());
+}
+
+// Seed the default manual tags and the bundled MeetHN URL list once, on
+// install. A separate storage marker keeps them from coming back after the
+// user removes or edits them and the extension later updates.
+async function seedInstallDefaults() {
+  return withStateLock(async () => {
+    const marker = await storage.get(H.INSTALL_SEED_KEY);
+    if (marker && marker[H.INSTALL_SEED_KEY]) return false;
+
+    const state = await loadState();
+    const [defaultUsers, meetUsers] = await Promise.all([
+      loadBundledList(DEFAULT_TAGS_FILE),
+      loadBundledList(MEETHN_LIST_FILE),
+    ]);
+    const now = Date.now();
+
+    for (const username of Object.keys(defaultUsers)) {
+      if (H.hasOwn(state.manual, username)) continue;
+      const tags = H.sanitizeTagList(defaultUsers[username]);
+      if (!tags.length) continue;
+      H.setOwn(state.manual, username, { tags, updatedAt: now });
+    }
+
+    const hasMeetList = state.lists.some(
+      (list) => list.id === MEETHN_LIST_ID || list.url === MEETHN_LIST_URL
+    );
+    if (!hasMeetList) {
+      const users = H.sanitizeUsersMap(meetUsers);
+      state.lists.push({
+        id: MEETHN_LIST_ID,
+        name: MEETHN_LIST_NAME,
+        url: MEETHN_LIST_URL,
+        intervalMinutes: H.NEVER_INTERVAL_MINUTES,
+        users,
+        etag: null,
+        lastModified: null,
+        lastUpdatedAt: Object.keys(users).length ? now : null,
+        lastAttemptAt: null,
+        nextRefreshAt: null,
+        lastError: null,
+        createdAt: now,
+      });
+    }
+
+    await storage.set({
+      [H.STORAGE_KEY]: state,
+      [H.INSTALL_SEED_KEY]: true,
+    });
+    await scheduleFromState(state);
+    return true;
+  });
 }
 
 // Callback-style wrappers keep alarm scheduling compatible with all MV3
@@ -184,7 +251,7 @@ async function performRefresh(id, options) {
   const snapshot = await loadState();
   const list = snapshot.lists.find((item) => item.id === id);
   if (!list) throw new Error("That list no longer exists.");
-  if (dueOnly && list.nextRefreshAt > Date.now()) {
+  if (dueOnly && !H.isListDue(list, Date.now())) {
     return { state: snapshot, skipped: true, removed: false };
   }
 
@@ -205,18 +272,18 @@ async function performRefresh(id, options) {
     target.lastAttemptAt = now;
     if (failure) {
       target.lastError = H.truncate(H.errorMessage(failure, "Refresh failed."), 500);
-      target.nextRefreshAt = now + H.intervalMs(target.intervalMinutes);
+      target.nextRefreshAt = H.computeNextRefreshAt(target.intervalMinutes, now);
     } else if (outcome.notModified) {
       target.lastUpdatedAt = now;
       target.lastError = null;
-      target.nextRefreshAt = now + H.intervalMs(target.intervalMinutes);
+      target.nextRefreshAt = H.computeNextRefreshAt(target.intervalMinutes, now);
       if (outcome.etag) target.etag = outcome.etag;
       if (outcome.lastModified) target.lastModified = outcome.lastModified;
     } else {
       target.users = outcome.users;
       target.lastUpdatedAt = now;
       target.lastError = null;
-      target.nextRefreshAt = now + H.intervalMs(target.intervalMinutes);
+      target.nextRefreshAt = H.computeNextRefreshAt(target.intervalMinutes, now);
       target.etag = outcome.etag || null;
       target.lastModified = outcome.lastModified || null;
     }
@@ -249,9 +316,7 @@ function refreshList(id, options) {
 async function refreshDueLists() {
   const snapshot = await loadState();
   const now = Date.now();
-  const dueIds = snapshot.lists
-    .filter((list) => list.nextRefreshAt <= now)
-    .map((list) => list.id);
+  const dueIds = snapshot.lists.filter((list) => H.isListDue(list, now)).map((list) => list.id);
   for (const id of dueIds) {
     try {
       await refreshList(id, { dueOnly: true });
@@ -267,7 +332,7 @@ async function bootstrap() {
   await withStateLock(async () => {
     const state = await loadState();
     await scheduleFromState(state);
-    hasDue = state.lists.some((list) => list.nextRefreshAt <= Date.now());
+    hasDue = state.lists.some((list) => H.isListDue(list, Date.now()));
   });
   if (hasDue) await refreshDueLists();
 }
@@ -323,7 +388,8 @@ async function handleMessage(message) {
           lastModified: null,
           lastUpdatedAt: null,
           lastAttemptAt: null,
-          nextRefreshAt: now,
+          nextRefreshAt:
+            intervalMinutes === H.NEVER_INTERVAL_MINUTES ? null : now,
           lastError: null,
           createdAt: now,
         });
@@ -355,7 +421,7 @@ async function handleMessage(message) {
         const list = draft.lists.find((item) => item.id === message.id);
         if (!list) throw new Error("That list no longer exists.");
         list.intervalMinutes = intervalMinutes;
-        list.nextRefreshAt = Date.now() + H.intervalMs(intervalMinutes);
+        list.nextRefreshAt = H.computeNextRefreshAt(intervalMinutes, Date.now());
         return { state: draft };
       });
       return { ok: true, state };
@@ -405,6 +471,7 @@ chrome.runtime.onStartup.addListener(() => {
 
 chrome.runtime.onInstalled.addListener((details) => {
   if (details && details.reason === "install") {
+    seedInstallDefaults().catch(logError);
     try {
       const opening = chrome.runtime.openOptionsPage();
       if (opening && typeof opening.catch === "function") opening.catch(() => {});

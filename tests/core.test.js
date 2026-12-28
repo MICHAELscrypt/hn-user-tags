@@ -72,8 +72,17 @@ test("list names are suggested from URLs and validated", () => {
   assert.equal(H.normalizeListName("", "https://example.com/x.json"), "x");
   assert.throws(() => H.normalizeListName("x".repeat(81), "https://example.com/x.json"), /80 characters/);
   assert.equal(H.normalizeIntervalMinutes(1440), 1440);
+  assert.equal(H.normalizeIntervalMinutes(0), 0);
   assert.throws(() => H.normalizeIntervalMinutes(5), /valid refresh interval/);
   assert.equal(H.intervalLabel(1440), "Every 24 hours");
+  assert.equal(H.intervalLabel(0), "Never");
+  assert.equal(H.INTERVAL_OPTIONS[H.INTERVAL_OPTIONS.length - 1].minutes, 0);
+  assert.equal(H.INTERVAL_OPTIONS[H.INTERVAL_OPTIONS.length - 1].label, "Never");
+  assert.equal(H.computeNextRefreshAt(0, 1000), null);
+  assert.equal(H.computeNextRefreshAt(60, 1000), 1000 + 60 * 60 * 1000);
+  assert.equal(H.isListDue({ nextRefreshAt: null }, 1000), false);
+  assert.equal(H.isListDue({ nextRefreshAt: 999 }, 1000), true);
+  assert.equal(H.isListDue({ nextRefreshAt: 1001 }, 1000), false);
   assert.equal(H.slugify("YC Founders / 2026!"), "yc-founders-2026");
   assert.equal(H.slugify("!!!"), "list");
 });
@@ -205,6 +214,17 @@ test("sanitizeState repairs shape, drops bad entries, and keeps valid data", () 
   assert.equal(second.intervalMinutes, H.DEFAULT_INTERVAL_MINUTES);
   assert.deepEqual(second.users, {});
   assert.ok(second.nextRefreshAt >= now + H.intervalMs(H.DEFAULT_INTERVAL_MINUTES));
+
+  const never = H.sanitizeList({
+    id: "lst_never",
+    name: "Never",
+    url: "https://example.com/never.json",
+    intervalMinutes: 0,
+    nextRefreshAt: now + 999999,
+    lastAttemptAt: now,
+  });
+  assert.equal(never.intervalMinutes, 0);
+  assert.equal(never.nextRefreshAt, null);
 
   assert.deepEqual(H.sanitizeState(null), H.emptyState());
   assert.deepEqual(H.sanitizeState({ manual: "no", lists: "no" }), H.emptyState());

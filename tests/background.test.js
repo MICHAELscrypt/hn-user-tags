@@ -101,6 +101,7 @@ async function createHarness(options) {
     },
     runtime: {
       lastError: undefined,
+      getURL: (file) => "chrome-extension://hnut-test/" + String(file).replace(/^\//, ""),
       onMessage: { addListener: (fn) => listeners.message.push(fn) },
       onStartup: { addListener: (fn) => listeners.startup.push(fn) },
       onInstalled: { addListener: (fn) => listeners.installed.push(fn) },
@@ -128,6 +129,12 @@ async function createHarness(options) {
     URL,
     chrome,
     fetch: (url, init) => {
+      if (typeof url === "string" && url.startsWith("chrome-extension://hnut-test/")) {
+        const file = url.slice("chrome-extension://hnut-test/".length);
+        return Promise.resolve()
+          .then(() => fs.readFileSync(path.join(ROOT, file), "utf8"))
+          .then((body) => makeResponse(body));
+      }
       requests.push({ url, init });
       return fetchHandler(url, init);
     },
@@ -196,6 +203,10 @@ async function createHarness(options) {
     },
     async fireAlarm(name) {
       for (const listener of listeners.alarm) listener({ name: name === undefined ? H.ALARM_NAME : name });
+      await flush();
+    },
+    async fireInstalled(reason) {
+      for (const listener of listeners.installed) listener({ reason });
       await flush();
     },
     async fireStartup() {
@@ -637,6 +648,148 @@ test("unknown and unrelated messages are rejected or ignored", async () => {
   });
   assert.equal(unrelated, undefined);
 });
+
+test("install seeds default manual tags and the bundled MeetHN list without fetching", async () => {
+  const h = await createHarness();
+  assert.equal(h.writes.has(H.STORAGE_KEY), false, "ordinary worker startup must not seed");
+
+  for (const listener of h.listeners.installed) listener({ reason: "install" });
+  await waitFor(() => h.writes.get(H.INSTALL_SEED_KEY) === true);
+
+  const state = h.getState();
+  assert.deepEqual(state.manual.pg.tags, ["Y Combinator", "Founder"]);
+  assert.deepEqual(state.manual.dang.tags, ["Moderator"]);
+  assert.deepEqual(state.manual.michaelscrypt.tags, ["HN User Tags Creator", "Switzerland"]);
+  assert.equal(typeof state.manual.pg.updatedAt, "number");
+
+  assert.equal(state.lists.length, 1);
+  const list = state.lists[0];
+  assert.equal(list.id, "lst_meethn");
+  assert.equal(list.name, "MeetHN");
+  assert.equal(
+    list.url,
+    "https://raw.githubusercontent.com/MICHAELscrypt/hn-user-tags/refs/heads/main/lists/meethn.json"
+  );
+  assert.equal(list.intervalMinutes, H.NEVER_INTERVAL_MINUTES);
+  assert.equal(list.intervalMinutes, 0);
+  assert.equal(list.nextRefreshAt, null);
+  assert.equal(list.lastError, null);
+  assert.equal(typeof list.lastUpdatedAt, "number");
+  const bundled = H.parseListJson(fs.readFileSync(path.join(ROOT, "lists", "meethn.json"), "utf8"));
+  assert.deepEqual(list.users, bundled);
+  assert.ok(Object.keys(list.users).length > 0);
+
+  assert.equal(h.requests.length, 0, "bundled defaults must not make network requests");
+  assert.equal(h.alarms.has(H.ALARM_NAME), false);
+  assert.equal(h.writes.get(H.INSTALL_SEED_KEY), true);
+});
+
+test("defaults are install-only and stay gone after the user removes or edits them", async () => {
+  const h = await createHarness();
+  for (const listener of h.listeners.installed) listener({ reason: "install" });
+  await waitFor(() => h.writes.get(H.INSTALL_SEED_KEY) === true);
+  await h.flush();
+
+  const removed = await h.send({ type: "HNUT_REMOVE_LIST", id: "lst_meethn" });
+  assert.equal(removed.ok, true);
+  assert.equal(removed.removed, true);
+  for (const username of ["pg", "dang", "michaelscrypt"]) {
+    const cleared = await h.send({ type: "HNUT_SET_MANUAL_TAGS", username, tags: [] });
+    assert.equal(cleared.ok, true);
+  }
+  assert.deepEqual(h.getState(), { version: 1, manual: {}, lists: [] });
+
+  await h.fireInstalled("update");
+  await h.fireStartup();
+  await h.flush();
+  assert.deepEqual(h.getState(), { version: 1, manual: {}, lists: [] });
+
+  // Even a repeated install event must not resurrect defaults once seeded.
+  await h.fireInstalled("install");
+  await h.flush();
+  assert.deepEqual(h.getState(), { version: 1, manual: {}, lists: [] });
+});
+
+test("updating an existing installation without stored state does not seed defaults", async () => {
+  const h = await createHarness();
+  await waitForInstall(h, "update");
+  assert.deepEqual(h.getState(), { version: 1, manual: {}, lists: [] });
+  assert.equal(h.writes.has(H.INSTALL_SEED_KEY), false);
+});
+
+test("Never interval lists refresh only manually and are never scheduled", async () => {
+  const now = Date.now();
+  const state = {
+    version: 1,
+    manual: {},
+    lists: [
+      {
+        id: "lst_never",
+        name: "MeetHN",
+        url: LIST_URL,
+        intervalMinutes: 0,
+        users: { pg: ["Old"] },
+        lastUpdatedAt: now - 50000,
+        lastAttemptAt: now - 50000,
+        nextRefreshAt: now - 1000,
+        lastError: null,
+        createdAt: now - 100000,
+      },
+    ],
+  };
+  const h = await createHarness({
+    state,
+    permissions: [LIST_PERMISSION],
+    fetch: async () => makeResponse({ users: { pg: ["Fresh"] } }),
+  });
+  await h.flush();
+  assert.equal(h.getState().lists[0].nextRefreshAt, null);
+  assert.equal(h.alarms.has(H.ALARM_NAME), false);
+  assert.equal(h.requests.length, 0);
+
+  await h.fireAlarm(H.ALARM_NAME);
+  await h.fireStartup();
+  await h.flush();
+  assert.equal(h.requests.length, 0);
+  assert.equal(h.alarms.has(H.ALARM_NAME), false);
+
+  const response = await h.send({ type: "HNUT_REFRESH_LIST", id: "lst_never" });
+  assert.equal(response.ok, true);
+  assert.deepEqual(response.state.lists[0].users, { pg: ["Fresh"] });
+  assert.equal(response.state.lists[0].intervalMinutes, 0);
+  assert.equal(response.state.lists[0].nextRefreshAt, null);
+  assert.equal(h.alarms.has(H.ALARM_NAME), false);
+
+  h.setFetch(async () => makeResponse("no", { status: 500 }));
+  const failed = await h.send({ type: "HNUT_REFRESH_LIST", id: "lst_never" });
+  assert.equal(failed.ok, false);
+  assert.equal(h.getState().lists[0].nextRefreshAt, null);
+  assert.equal(h.alarms.has(H.ALARM_NAME), false);
+
+  const changed = await h.send({
+    type: "HNUT_SET_LIST_INTERVAL",
+    id: "lst_never",
+    intervalMinutes: 60,
+  });
+  assert.equal(changed.ok, true);
+  assert.ok(changed.state.lists[0].nextRefreshAt > Date.now());
+  assert.equal(h.alarms.get(H.ALARM_NAME).when, changed.state.lists[0].nextRefreshAt);
+
+  const off = await h.send({
+    type: "HNUT_SET_LIST_INTERVAL",
+    id: "lst_never",
+    intervalMinutes: 0,
+  });
+  assert.equal(off.ok, true);
+  assert.equal(off.state.lists[0].nextRefreshAt, null);
+  assert.equal(h.alarms.has(H.ALARM_NAME), false);
+});
+
+async function waitForInstall(h, reason) {
+  for (const listener of h.listeners.installed) listener({ reason });
+  await h.flush();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+}
 
 test("toolbar click opens the settings page and install initializes storage", async () => {
   const h = await createHarness();
