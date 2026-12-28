@@ -4,14 +4,15 @@ A Chrome Manifest V3 extension that adds small, private, editable tags next to
 every Hacker News username, marks the original poster in a thread, and merges
 in read-only tag lists fetched from URLs on a schedule.
 
-No build step and no icons are required: load the folder directly as an
-unpacked extension.
+No build step is required: load the folder directly as an unpacked extension.
 
 ## Acknowledgement
 
 Thanks to [sirobg](https://news.ycombinator.com/user?id=sirobg) for building [MeetHN](https://meet.hn). The `meethn.json` list with city and country tags is created from their data.
 
 Thanks to this blog post by Jessime I added well-known users with more than 10k karma [jessimekirk.com/blog/hn_users_links](https://jessimekirk.com/blog/hn_users_links/). They are [LifeIsBio](https://news.ycombinator.com/user?id=LifeIsBio) on HN.
+
+Thanks to DeepSeek for creating DeepSeek V4.1 Flash 1214 as a open weight model and for publishing [DeepInfer](https://github.com/deepseek-ai/deepinfer).
 
 ## Features
 
@@ -264,6 +265,7 @@ File overview:
 | `lists/meethn.json` | Bundled copy of the MeetHN URL list, seeded once on install. |
 | `lists/10k-karma.json` | Bundled copy of the 10k Karma URL list, seeded once on install. |
 | `examples/sample-list.json` | Example canonical list file. |
+| `icons/` | Extension icons (16, 32, 48, and 128 px) and source artwork. |
 
 ## Limitations
 
@@ -276,5 +278,3 @@ File overview:
   but logins, client certificates, or custom headers are not supported.
 - Data lives in this browser profile only. Use **Export JSON** to move or back
   up tags; there is no cloud sync.
-- Icon artwork is intentionally omitted; Chrome shows the default puzzle-piece
-  icon.

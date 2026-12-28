@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="1920"
+   height="1080"
+   viewBox="0 0 1920 1080"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   sodipodi:docname="drawing.svg"
+   inkscape:export-filename="drawing.png"
+   inkscape:export-xdpi="96"
+   inkscape:export-ydpi="96"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="px"
+     inkscape:zoom="3.1138836"
+     inkscape:cx="137.28837"
+     inkscape:cy="95.379286"
+     inkscape:window-width="1697"
+     inkscape:window-height="1015"
+     inkscape:window-x="857"
+     inkscape:window-y="31"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <rect
+       style="fill:#ff6601;fill-opacity:1;stroke-width:2.42764;stroke-linejoin:round;paint-order:stroke fill markers"
+       id="rect1"
+       width="96"
+       height="96"
+       x="16"
+       y="16"
+       inkscape:export-filename="icon-128.png"
+       inkscape:export-xdpi="96"
+       inkscape:export-ydpi="96" />
+    <rect
+       style="fill:none;fill-opacity:1;stroke-width:7.23244;stroke-linejoin:round;paint-order:stroke fill markers"
+       id="rect2"
+       width="128"
+       height="128"
+       x="0"
+       y="-128"
+       transform="scale(1,-1)" />
+    <text
+       xml:space="preserve"
+       style="font-weight:600;font-size:94.1409px;line-height:98.064px;font-family:'SF Pro Rounded';-inkscape-font-specification:'SF Pro Rounded Semi-Bold';writing-mode:lr-tb;direction:ltr;fill:none;fill-opacity:1;stroke-width:20.1732;stroke-linejoin:round;paint-order:stroke fill markers"
+       x="33.362831"
+       y="97.165359"
+       id="text2"
+       inkscape:export-filename="icon-16.png"
+       inkscape:export-xdpi="16"
+       inkscape:export-ydpi="16"><tspan
+         sodipodi:role="line"
+         id="tspan2"
+         x="33.362831"
+         y="97.165359"
+         style="font-style:normal;font-variant:normal;font-weight:600;font-stretch:normal;font-family:'SF Pro Text';-inkscape-font-specification:'SF Pro Text Semi-Bold';fill:#ffffff;stroke-width:20.1732">T</tspan></text>
+  </g>
+</svg>
