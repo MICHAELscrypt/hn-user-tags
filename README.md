@@ -7,6 +7,12 @@ in read-only tag lists fetched from URLs on a schedule.
 No build step and no icons are required: load the folder directly as an
 unpacked extension.
 
+## Acknowledgement
+
+Thanks to [sirobg](https://news.ycombinator.com/user?id=sirobg) for building [MeetHN](https://meet.hn). The `meethn.json` list with city and country tags is created from their data.
+
+Thanks to this blog post by Jessime I added well-known users with more than 10k karma [jessimekirk.com/blog/hn_users_links](https://jessimekirk.com/blog/hn_users_links/). They are [LifeIsBio](https://news.ycombinator.com/user?id=LifeIsBio) on HN.
+
 ## Features
 
 - **Inline tags on every HN username link.** A small `+` button appears after
