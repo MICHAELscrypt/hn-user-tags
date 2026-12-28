@@ -21,9 +21,10 @@ unpacked extension.
 - **Read-only tags from URLs.** Add one or more JSON list URLs in settings. The
   tags they contain appear next to usernames, marked read-only in the editor,
   and are merged with your own tags (your tags come first). A tag that appears
-  in both places is shown once. A bundled copy of `lists/meethn.json` is added
-  on first install as the **MeetHN** list, pointing at its GitHub URL, with
-  refresh set to **Never**.
+  in both places is shown once. Bundled copies of `lists/meethn.json` and
+  `lists/10k-karma.json` are added on first install as the **MeetHN** and
+  **10k Karma** lists, pointing at their GitHub URLs, with refresh set to
+  **Never**.
 - **Automatic refresh.** Lists refresh on the interval you choose (24 hours by
   default: 15 minutes, 1 hour, 6 hours, 12 hours, 24 hours, 3 days, 7 days, or
   **Never**). A **Refresh now** button fetches a list immediately.
@@ -50,10 +51,11 @@ unpacked extension.
    extension's toolbar button at any time to reopen it.
 
 The starter manual tags (from `lists/default.json`) and the bundled **MeetHN**
-URL list (from `lists/meethn.json`, set to refresh **Never**) are written once
-on install. They behave like anything else you created: edit or clear the
-manual tags on Hacker News, or refresh, change the interval of, or remove the
-list in settings. Extension updates do not restore them after you remove them.
+and **10k Karma** URL lists (from `lists/meethn.json` and
+`lists/10k-karma.json`, set to refresh **Never**) are written once on install.
+They behave like anything else you created: edit or clear the manual tags on
+Hacker News, or refresh, change the interval of, or remove a list in settings.
+Extension updates do not restore them after you remove them.
 
 Open <https://news.ycombinator.com/> and reload any HN page that was already
 open.
@@ -254,6 +256,7 @@ File overview:
 | `tests/`, `package.json`, `package-lock.json` | Automated tests and dev tooling. |
 | `lists/default.json` | Starter manual tags seeded once on install. |
 | `lists/meethn.json` | Bundled copy of the MeetHN URL list, seeded once on install. |
+| `lists/10k-karma.json` | Bundled copy of the 10k Karma URL list, seeded once on install. |
 | `examples/sample-list.json` | Example canonical list file. |
 
 ## Limitations

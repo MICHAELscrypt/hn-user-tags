@@ -649,7 +649,7 @@ test("unknown and unrelated messages are rejected or ignored", async () => {
   assert.equal(unrelated, undefined);
 });
 
-test("install seeds default manual tags and the bundled MeetHN list without fetching", async () => {
+test("install seeds default manual tags and the bundled URL lists without fetching", async () => {
   const h = await createHarness();
   assert.equal(h.writes.has(H.STORAGE_KEY), false, "ordinary worker startup must not seed");
 
@@ -662,22 +662,39 @@ test("install seeds default manual tags and the bundled MeetHN list without fetc
   assert.deepEqual(state.manual.michaelscrypt.tags, ["HN User Tags Creator", "Switzerland"]);
   assert.equal(typeof state.manual.pg.updatedAt, "number");
 
-  assert.equal(state.lists.length, 1);
-  const list = state.lists[0];
-  assert.equal(list.id, "lst_meethn");
-  assert.equal(list.name, "MeetHN");
-  assert.equal(
-    list.url,
-    "https://raw.githubusercontent.com/MICHAELscrypt/hn-user-tags/refs/heads/main/lists/meethn.json"
-  );
-  assert.equal(list.intervalMinutes, H.NEVER_INTERVAL_MINUTES);
-  assert.equal(list.intervalMinutes, 0);
-  assert.equal(list.nextRefreshAt, null);
-  assert.equal(list.lastError, null);
-  assert.equal(typeof list.lastUpdatedAt, "number");
-  const bundled = H.parseListJson(fs.readFileSync(path.join(ROOT, "lists", "meethn.json"), "utf8"));
-  assert.deepEqual(list.users, bundled);
-  assert.ok(Object.keys(list.users).length > 0);
+  assert.equal(state.lists.length, 2);
+  const expectedLists = [
+    {
+      id: "lst_meethn",
+      name: "MeetHN",
+      file: "meethn.json",
+    },
+    {
+      id: "lst_10k_karma",
+      name: "10k Karma",
+      file: "10k-karma.json",
+    },
+  ];
+  expectedLists.forEach((expected, index) => {
+    const list = state.lists[index];
+    assert.equal(list.id, expected.id);
+    assert.equal(list.name, expected.name);
+    assert.equal(
+      list.url,
+      "https://raw.githubusercontent.com/MICHAELscrypt/hn-user-tags/refs/heads/main/lists/" +
+        expected.file
+    );
+    assert.equal(list.intervalMinutes, H.NEVER_INTERVAL_MINUTES);
+    assert.equal(list.intervalMinutes, 0);
+    assert.equal(list.nextRefreshAt, null);
+    assert.equal(list.lastError, null);
+    assert.equal(typeof list.lastUpdatedAt, "number");
+    const bundled = H.parseListJson(
+      fs.readFileSync(path.join(ROOT, "lists", expected.file), "utf8")
+    );
+    assert.deepEqual(list.users, bundled);
+    assert.ok(Object.keys(list.users).length > 0);
+  });
 
   assert.equal(h.requests.length, 0, "bundled defaults must not make network requests");
   assert.equal(h.alarms.has(H.ALARM_NAME), false);
@@ -690,9 +707,11 @@ test("defaults are install-only and stay gone after the user removes or edits th
   await waitFor(() => h.writes.get(H.INSTALL_SEED_KEY) === true);
   await h.flush();
 
-  const removed = await h.send({ type: "HNUT_REMOVE_LIST", id: "lst_meethn" });
-  assert.equal(removed.ok, true);
-  assert.equal(removed.removed, true);
+  for (const id of ["lst_meethn", "lst_10k_karma"]) {
+    const removed = await h.send({ type: "HNUT_REMOVE_LIST", id });
+    assert.equal(removed.ok, true);
+    assert.equal(removed.removed, true);
+  }
   for (const username of ["pg", "dang", "michaelscrypt"]) {
     const cleared = await h.send({ type: "HNUT_SET_MANUAL_TAGS", username, tags: [] });
     assert.equal(cleared.ok, true);

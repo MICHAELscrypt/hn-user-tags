@@ -8,11 +8,22 @@ const H = self.HNUT;
 const storage = chrome.storage.local;
 
 const DEFAULT_TAGS_FILE = "lists/default.json";
-const MEETHN_LIST_FILE = "lists/meethn.json";
-const MEETHN_LIST_ID = "lst_meethn";
-const MEETHN_LIST_NAME = "MeetHN";
-const MEETHN_LIST_URL =
-  "https://raw.githubusercontent.com/MICHAELscrypt/hn-user-tags/refs/heads/main/lists/meethn.json";
+const GITHUB_LISTS_BASE =
+  "https://raw.githubusercontent.com/MICHAELscrypt/hn-user-tags/refs/heads/main/lists/";
+const BUNDLED_URL_LISTS = Object.freeze([
+  {
+    id: "lst_meethn",
+    name: "MeetHN",
+    file: "lists/meethn.json",
+    url: GITHUB_LISTS_BASE + "meethn.json",
+  },
+  {
+    id: "lst_10k_karma",
+    name: "10k Karma",
+    file: "lists/10k-karma.json",
+    url: GITHUB_LISTS_BASE + "10k-karma.json",
+  },
+]);
 
 let stateQueue = Promise.resolve();
 const refreshPromises = new Map();
@@ -52,18 +63,18 @@ async function loadBundledList(file) {
   return H.parseListJson(await response.text());
 }
 
-// Seed the default manual tags and the bundled MeetHN URL list once, on
-// install. A separate storage marker keeps them from coming back after the
-// user removes or edits them and the extension later updates.
+// Seed the default manual tags and bundled URL lists once, on install. A
+// separate storage marker keeps them from coming back after the user removes
+// or edits them and the extension later updates.
 async function seedInstallDefaults() {
   return withStateLock(async () => {
     const marker = await storage.get(H.INSTALL_SEED_KEY);
     if (marker && marker[H.INSTALL_SEED_KEY]) return false;
 
     const state = await loadState();
-    const [defaultUsers, meetUsers] = await Promise.all([
+    const [defaultUsers, ...bundledUsers] = await Promise.all([
       loadBundledList(DEFAULT_TAGS_FILE),
-      loadBundledList(MEETHN_LIST_FILE),
+      ...BUNDLED_URL_LISTS.map((definition) => loadBundledList(definition.file)),
     ]);
     const now = Date.now();
 
@@ -74,15 +85,16 @@ async function seedInstallDefaults() {
       H.setOwn(state.manual, username, { tags, updatedAt: now });
     }
 
-    const hasMeetList = state.lists.some(
-      (list) => list.id === MEETHN_LIST_ID || list.url === MEETHN_LIST_URL
-    );
-    if (!hasMeetList) {
-      const users = H.sanitizeUsersMap(meetUsers);
+    BUNDLED_URL_LISTS.forEach((definition, index) => {
+      const alreadyPresent = state.lists.some(
+        (list) => list.id === definition.id || list.url === definition.url
+      );
+      if (alreadyPresent) return;
+      const users = H.sanitizeUsersMap(bundledUsers[index]);
       state.lists.push({
-        id: MEETHN_LIST_ID,
-        name: MEETHN_LIST_NAME,
-        url: MEETHN_LIST_URL,
+        id: definition.id,
+        name: definition.name,
+        url: definition.url,
         intervalMinutes: H.NEVER_INTERVAL_MINUTES,
         users,
         etag: null,
@@ -93,7 +105,7 @@ async function seedInstallDefaults() {
         lastError: null,
         createdAt: now,
       });
-    }
+    });
 
     await storage.set({
       [H.STORAGE_KEY]: state,
